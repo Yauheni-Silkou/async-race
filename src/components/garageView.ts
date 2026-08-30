@@ -1,0 +1,117 @@
+import { state, CONSTANTS } from "../state";
+import { createRandomCarsPack } from "../generator";
+import { api } from "../api";
+import { startCarEngine, stopCarEngine } from "../animation";
+import { orchestratePageRace, orchestratePageReset } from "../race";
+import type { Car } from "../types";
+
+export function getGarageControlsTemplate(): string {
+  return `
+    <div class="control-panel">
+      <div class="control-row">
+        <input type="text" id="create-name-input" placeholder="Car brand/model" value="${state.createName}">
+        <input type="color" id="create-color-input" value="${state.createColor}">
+        <button id="create-car-btn">Create</button>
+      </div>
+      <div class="control-row">
+        <input type="text" id="update-name-input" placeholder="Select a car first" value="${state.updateName}" disabled>
+        <input type="color" id="update-color-input" value="${state.updateColor}" disabled>
+        <button id="update-car-btn" disabled>Update</button>
+      </div>
+      <div class="control-row action-buttons">
+        <button id="race-btn">Race</button>
+        <button id="reset-btn">Reset</button>
+        <button id="generate-cars-btn">Generate Cars (100)</button>
+      </div>
+    </div>
+  `;
+}
+
+export function getCarTrackTemplate(car: Car): string {
+  return `
+    <div class="car-track-row" id="car-row-${car.id}">
+      <div class="car-management-actions">
+        <button class="select-car-btn" data-id="${car.id}">Select</button>
+        <button class="remove-car-btn" data-id="${car.id}">Remove</button>
+        <strong class="car-title-label">${car.name}</strong>
+      </div>
+      <div class="car-racing-lane">
+        <button class="engine-start-btn" id="start-engine-${car.id}" data-id="${car.id}">A</button>
+        <button class="engine-stop-btn" id="stop-engine-${car.id}" data-id="${car.id}" disabled>B</button>
+        <div class="car-model-graphic" id="car-graphic-${car.id}" style="fill: ${car.color}; width: 50px; display: inline-block;">
+          <svg viewBox="0 0 100 50"><path d="M10,30 L20,10 L70,10 L85,30 L95,35 L95,45 L5,45 Z" /></svg>
+        </div>
+        <div class="finish-line-flag">🏁</div>
+      </div>
+    </div>
+  `;
+}
+
+export function setupGarageInputListeners(onUpdate: () => void): void {
+  const createName = document.getElementById(
+    "create-name-input",
+  ) as HTMLInputElement | null;
+  const createColor = document.getElementById(
+    "create-color-input",
+  ) as HTMLInputElement | null;
+
+  createName?.addEventListener("input", () => {
+    state.createName = createName.value;
+  });
+  createColor?.addEventListener("input", () => {
+    state.createColor = createColor.value;
+  });
+
+  document
+    .getElementById("generate-cars-btn")
+    ?.addEventListener("click", async () => {
+      const carsPack = createRandomCarsPack();
+      await Promise.all(carsPack.map((car) => api.createCar(car)));
+      onUpdate();
+    });
+
+  document
+    .getElementById("race-btn")
+    ?.addEventListener("click", orchestratePageRace);
+  document
+    .getElementById("reset-btn")
+    ?.addEventListener("click", orchestratePageReset);
+
+  document
+    .getElementById("prev-page-btn")
+    ?.addEventListener("click", () => handlePagination(-1, onUpdate));
+  document
+    .getElementById("next-page-btn")
+    ?.addEventListener("click", () => handlePagination(1, onUpdate));
+  document
+    .getElementById("cars-list-container")
+    ?.addEventListener("click", (e) => handleTrackActionClick(e, onUpdate));
+}
+
+function handlePagination(direction: number, onUpdate: () => void): void {
+  const targetPage = state.garagePage + direction;
+  const maxPage =
+    Math.ceil(state.garageTotalCount / CONSTANTS.GARAGE_LIMIT) || 1;
+  if (targetPage < 1 || targetPage > maxPage) return;
+  state.garagePage = targetPage;
+  onUpdate();
+}
+
+async function handleTrackActionClick(
+  e: MouseEvent,
+  onUpdate: () => void,
+): Promise<void> {
+  const target = e.target as HTMLElement;
+  const id = Number(target.getAttribute("data-id"));
+  if (!id) return;
+
+  const carGraphic = document.getElementById(`car-graphic-${id}`);
+  if (target.classList.contains("remove-car-btn")) {
+    await api.deleteCar(id);
+    onUpdate();
+  } else if (target.classList.contains("engine-start-btn") && carGraphic) {
+    await startCarEngine(id, carGraphic);
+  } else if (target.classList.contains("engine-stop-btn") && carGraphic) {
+    await stopCarEngine(id, carGraphic);
+  }
+}
