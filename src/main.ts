@@ -2,6 +2,8 @@ import { state, CONSTANTS } from "./state";
 import { createRandomCarsPack } from "./generator";
 import { api } from "./api";
 import type { Car } from "./types";
+import { startCarEngine, stopCarEngine } from "./animation";
+import { orchestratePageRace, orchestratePageReset } from "./race";
 
 function renderAppShell(): void {
   const appRoot = document.getElementById("app");
@@ -139,6 +141,14 @@ function setupGarageInputListeners(): void {
   document
     .getElementById("cars-list-container")
     ?.addEventListener("click", handleTrackActionClick);
+
+  document
+    .getElementById("race-btn")
+    ?.addEventListener("click", orchestratePageRace);
+
+  document
+    .getElementById("reset-btn")
+    ?.addEventListener("click", orchestratePageReset);
 }
 
 function handlePagination(direction: number): void {
@@ -160,6 +170,15 @@ async function handleTrackActionClick(e: MouseEvent): Promise<void> {
   if (target.classList.contains("remove-car-btn")) {
     await api.deleteCar(id);
     loadGarageData();
+  }
+  const carGraphic = document.getElementById(`car-graphic-${id}`);
+  if (target.classList.contains("remove-car-btn")) {
+    await api.deleteCar(id);
+    loadGarageData();
+  } else if (target.classList.contains("engine-start-btn") && carGraphic) {
+    await startCarEngine(id, carGraphic);
+  } else if (target.classList.contains("engine-stop-btn") && carGraphic) {
+    await stopCarEngine(id, carGraphic);
   }
 }
 
