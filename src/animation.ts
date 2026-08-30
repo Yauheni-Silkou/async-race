@@ -9,19 +9,17 @@ interface AnimationConfig {
 }
 
 function setButtonStates(id: number, isDriving: boolean): void {
-  const startBtn = document.getElementById(
-    `start-engine-${id}`,
-  ) as HTMLButtonElement | null;
-  const stopBtn = document.getElementById(
-    `stop-engine-${id}`,
-  ) as HTMLButtonElement | null;
+  const startBtn = document.getElementById(`start-engine-${id}`);
+  const stopBtn = document.getElementById(`stop-engine-${id}`);
 
-  if (startBtn && stopBtn) {
+  if (
+    startBtn instanceof HTMLButtonElement &&
+    stopBtn instanceof HTMLButtonElement
+  ) {
     startBtn.disabled = isDriving;
     stopBtn.disabled = !isDriving;
   }
 }
-
 function runAnimationFrame(config: AnimationConfig): void {
   const currentAnimationFrameId = state.activeAnimations[config.id];
   if (!currentAnimationFrameId) return;

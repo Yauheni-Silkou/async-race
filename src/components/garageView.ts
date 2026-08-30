@@ -54,31 +54,31 @@ interface GarageCallbacks {
 }
 
 export function setupGarageInputListeners(callbacks: GarageCallbacks): void {
-  const createName = document.getElementById(
-    "create-name-input",
-  ) as HTMLInputElement | null;
-  const createColor = document.getElementById(
-    "create-color-input",
-  ) as HTMLInputElement | null;
-  const updateName = document.getElementById(
-    "update-name-input",
-  ) as HTMLInputElement | null;
-  const updateColor = document.getElementById(
-    "update-color-input",
-  ) as HTMLInputElement | null;
+  const createName = document.getElementById("create-name-input");
+  const createColor = document.getElementById("create-color-input");
+  const updateName = document.getElementById("update-name-input");
+  const updateColor = document.getElementById("update-color-input");
 
-  createName?.addEventListener("input", () => {
-    state.createName = createName.value;
-  });
-  createColor?.addEventListener("input", () => {
-    state.createColor = createColor.value;
-  });
-  updateName?.addEventListener("input", () => {
-    state.updateName = updateName.value;
-  });
-  updateColor?.addEventListener("input", () => {
-    state.updateColor = updateColor.value;
-  });
+  if (createName instanceof HTMLInputElement) {
+    createName.addEventListener("input", () => {
+      state.createName = createName.value;
+    });
+  }
+  if (createColor instanceof HTMLInputElement) {
+    createColor.addEventListener("input", () => {
+      state.createColor = createColor.value;
+    });
+  }
+  if (updateName instanceof HTMLInputElement) {
+    updateName.addEventListener("input", () => {
+      state.updateName = updateName.value;
+    });
+  }
+  if (updateColor instanceof HTMLInputElement) {
+    updateColor.addEventListener("input", () => {
+      state.updateColor = updateColor.value;
+    });
+  }
 
   document
     .getElementById("create-car-btn")
@@ -100,7 +100,6 @@ export function setupGarageInputListeners(callbacks: GarageCallbacks): void {
     ?.addEventListener("click", (e) =>
       handleTrackActionClick(e, callbacks.onUpdate),
     );
-
   document
     .getElementById("race-btn")
     ?.addEventListener("click", callbacks.onRace);
@@ -148,7 +147,8 @@ async function handleTrackActionClick(
   e: MouseEvent,
   onUpdate: () => void,
 ): Promise<void> {
-  const target = e.target as HTMLElement;
+  if (!(e.target instanceof HTMLElement)) return;
+  const target = e.target;
   const id = Number(target.getAttribute("data-id"));
   if (!id) return;
 
