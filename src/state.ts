@@ -1,4 +1,4 @@
-import type { Car, SortBy, SortOrder } from "./types";
+import type { Car, SortBy, SortOrder, WinnersResponse } from "./types";
 
 interface AppState {
   currentView: "garage" | "winners";
@@ -16,6 +16,7 @@ interface AppState {
   winnersTotalCount: number;
   winnersSortBy: SortBy;
   winnersSortOrder: SortOrder;
+  winnersData: WinnersResponse["items"];
 
   activeAnimations: Record<number, number>;
 }
@@ -36,6 +37,7 @@ export const state: AppState = {
   winnersTotalCount: 0,
   winnersSortBy: "id",
   winnersSortOrder: "ASC",
+  winnersData: [],
 
   activeAnimations: {},
 };

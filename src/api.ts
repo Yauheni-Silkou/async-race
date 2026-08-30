@@ -105,4 +105,29 @@ export const api = {
     );
     return { items: hydratedItems, count };
   },
+
+  async saveWinner(id: number, time: number): Promise<void> {
+    try {
+      const response = await fetch(`${BASE_URL}/winners/${id}`);
+      if (response.status === HTTP_STATUS.NOT_FOUND) {
+        await fetch(`${BASE_URL}/winners`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, wins: 1, time }),
+        });
+        return;
+      }
+      const current: Winner = await response.json();
+      await fetch(`${BASE_URL}/winners/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wins: current.wins + 1,
+          time: time < current.time ? time : current.time,
+        }),
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  },
 };
