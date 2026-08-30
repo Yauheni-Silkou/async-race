@@ -9,6 +9,7 @@ import {
   getWinnerRowTemplate,
   setupWinnersInputListeners,
 } from "./components/winnersView";
+import { orchestratePageRace, orchestratePageReset } from "./race";
 
 function renderAppShell(): void {
   const appRoot = document.getElementById("app");
@@ -86,7 +87,11 @@ function updateActiveViewDOM(): void {
         </div>
       </div>
     `;
-    setupGarageInputListeners(loadActiveViewData);
+    setupGarageInputListeners({
+      onUpdate: loadActiveViewData,
+      onRace: orchestratePageRace,
+      onReset: orchestratePageReset,
+    });
   } else {
     const rowsHtml = state.winnersData
       .map((winner, index) => getWinnerRowTemplate(winner, index))

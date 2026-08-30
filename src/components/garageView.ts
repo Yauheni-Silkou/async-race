@@ -2,10 +2,10 @@ import { state, CONSTANTS } from "../state";
 import { createRandomCarsPack } from "../generator";
 import { api } from "../api";
 import { startCarEngine, stopCarEngine } from "../animation";
-import { orchestratePageRace, orchestratePageReset } from "../race";
 import type { Car } from "../types";
 
 export function getGarageControlsTemplate(): string {
+  const isUpdateDisabled = state.selectedCarId === null ? "disabled" : "";
   return `
     <div class="control-panel">
       <div class="control-row">
@@ -14,9 +14,9 @@ export function getGarageControlsTemplate(): string {
         <button id="create-car-btn">Create</button>
       </div>
       <div class="control-row">
-        <input type="text" id="update-name-input" placeholder="Select a car first" value="${state.updateName}" disabled>
-        <input type="color" id="update-color-input" value="${state.updateColor}" disabled>
-        <button id="update-car-btn" disabled>Update</button>
+        <input type="text" id="update-name-input" placeholder="Select a car first" value="${state.updateName}" ${isUpdateDisabled}>
+        <input type="color" id="update-color-input" value="${state.updateColor}" ${isUpdateDisabled}>
+        <button id="update-car-btn" ${isUpdateDisabled}>Update</button>
       </div>
       <div class="control-row action-buttons">
         <button id="race-btn">Race</button>
@@ -47,12 +47,24 @@ export function getCarTrackTemplate(car: Car): string {
   `;
 }
 
-export function setupGarageInputListeners(onUpdate: () => void): void {
+interface GarageCallbacks {
+  onUpdate: () => void;
+  onRace: () => void;
+  onReset: () => void;
+}
+
+export function setupGarageInputListeners(callbacks: GarageCallbacks): void {
   const createName = document.getElementById(
     "create-name-input",
   ) as HTMLInputElement | null;
   const createColor = document.getElementById(
     "create-color-input",
+  ) as HTMLInputElement | null;
+  const updateName = document.getElementById(
+    "update-name-input",
+  ) as HTMLInputElement | null;
+  const updateColor = document.getElementById(
+    "update-color-input",
   ) as HTMLInputElement | null;
 
   createName?.addEventListener("input", () => {
@@ -61,31 +73,66 @@ export function setupGarageInputListeners(onUpdate: () => void): void {
   createColor?.addEventListener("input", () => {
     state.createColor = createColor.value;
   });
+  updateName?.addEventListener("input", () => {
+    state.updateName = updateName.value;
+  });
+  updateColor?.addEventListener("input", () => {
+    state.updateColor = updateColor.value;
+  });
 
   document
+    .getElementById("create-car-btn")
+    ?.addEventListener("click", () => handleManualCreate(callbacks.onUpdate));
+  document
+    .getElementById("update-car-btn")
+    ?.addEventListener("click", () => handleManualUpdate(callbacks.onUpdate));
+  document
     .getElementById("generate-cars-btn")
-    ?.addEventListener("click", async () => {
-      const carsPack = createRandomCarsPack();
-      await Promise.all(carsPack.map((car) => api.createCar(car)));
-      onUpdate();
-    });
+    ?.addEventListener("click", () => handlePackGeneration(callbacks.onUpdate));
+  document
+    .getElementById("prev-page-btn")
+    ?.addEventListener("click", () => handlePagination(-1, callbacks.onUpdate));
+  document
+    .getElementById("next-page-btn")
+    ?.addEventListener("click", () => handlePagination(1, callbacks.onUpdate));
+  document
+    .getElementById("cars-list-container")
+    ?.addEventListener("click", (e) =>
+      handleTrackActionClick(e, callbacks.onUpdate),
+    );
 
   document
     .getElementById("race-btn")
-    ?.addEventListener("click", orchestratePageRace);
+    ?.addEventListener("click", callbacks.onRace);
   document
     .getElementById("reset-btn")
-    ?.addEventListener("click", orchestratePageReset);
+    ?.addEventListener("click", callbacks.onReset);
+}
 
-  document
-    .getElementById("prev-page-btn")
-    ?.addEventListener("click", () => handlePagination(-1, onUpdate));
-  document
-    .getElementById("next-page-btn")
-    ?.addEventListener("click", () => handlePagination(1, onUpdate));
-  document
-    .getElementById("cars-list-container")
-    ?.addEventListener("click", (e) => handleTrackActionClick(e, onUpdate));
+async function handleManualCreate(onUpdate: () => void): Promise<void> {
+  if (!state.createName.trim()) return;
+  await api.createCar({ name: state.createName, color: state.createColor });
+  state.createName = "";
+  state.createColor = "#ffffff";
+  onUpdate();
+}
+
+async function handleManualUpdate(onUpdate: () => void): Promise<void> {
+  if (state.selectedCarId === null || !state.updateName.trim()) return;
+  await api.updateCar(state.selectedCarId, {
+    name: state.updateName,
+    color: state.updateColor,
+  });
+  state.selectedCarId = null;
+  state.updateName = "";
+  state.updateColor = "#ffffff";
+  onUpdate();
+}
+
+async function handlePackGeneration(onUpdate: () => void): Promise<void> {
+  const carsPack = createRandomCarsPack();
+  await Promise.all(carsPack.map((car) => api.createCar(car)));
+  onUpdate();
 }
 
 function handlePagination(direction: number, onUpdate: () => void): void {
@@ -107,8 +154,22 @@ async function handleTrackActionClick(
 
   const carGraphic = document.getElementById(`car-graphic-${id}`);
   if (target.classList.contains("remove-car-btn")) {
+    if (state.selectedCarId === id) {
+      state.selectedCarId = null;
+      state.updateName = "";
+      state.updateColor = "#ffffff";
+    }
+
     await api.deleteCar(id);
     onUpdate();
+  } else if (target.classList.contains("select-car-btn")) {
+    const car = state.garageCars.find((c) => c.id === id);
+    if (car) {
+      state.selectedCarId = car.id;
+      state.updateName = car.name;
+      state.updateColor = car.color;
+      onUpdate();
+    }
   } else if (target.classList.contains("engine-start-btn") && carGraphic) {
     await startCarEngine(id, carGraphic);
   } else if (target.classList.contains("engine-stop-btn") && carGraphic) {
