@@ -1,3 +1,4 @@
+import "./styles/main.css";
 import { state, CONSTANTS } from "./state";
 import { api } from "./api";
 import {
