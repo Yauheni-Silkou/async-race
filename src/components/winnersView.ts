@@ -19,7 +19,15 @@ export function getWinnerRowTemplate(
       <td>${sequentialNum}</td>
       <td>
         <div class="winner-model-graphic" style="fill: ${carColor}; width: 40px; display: inline-block;">
-          <svg viewBox="0 0 100 50"><path d="M10,30 L20,10 L70,10 L85,30 L95,35 L95,45 L5,45 Z" /></svg>
+          <svg viewBox="0 0 100 40" xmlns="http://w3.org">
+            <ellipse cx="50" cy="35" rx="42" ry="4" fill="${carColor}" opacity="0.6" style="filter: blur(2px);" />
+            <path d="M 2,12 L 10,12 L 11,18 L 6,18 Z" fill="#090d16" stroke="#ffffff" stroke-width="1" />
+            <path d="M 97,26 Q 94,15 83,14 L 64,10 Q 54,0 36,0 L 19,11 Q 4,15 2,26 L 3,32 Q 8,32 13,32 L 87,32 Z" />
+            <circle cx="24" cy="30" r="7" fill="#090d16" stroke="#ffffff" stroke-width="1.5"/>
+            <circle cx="24" cy="30" r="3" fill="#64748b"/>
+            <circle cx="76" cy="30" r="7" fill="#090d16" stroke="#ffffff" stroke-width="1.5"/>
+            <circle cx="76" cy="30" r="3" fill="#64748b"/>
+          </svg>
         </div>
       </td>
       <td><strong>${carName}</strong></td>
@@ -35,7 +43,7 @@ export function renderWinnersScreen(container: HTMLElement): void {
     .join("");
   const maxPage =
     Math.ceil(state.winnersTotalCount / CONSTANTS.WINNERS_LIMIT) || 1;
-  const sortIndicator = state.winnersSortOrder === "ASC" ? "🔼" : "🔽";
+  const sortIndicator = state.winnersSortOrder === "ASC" ? "◭" : "⧩";
 
   container.innerHTML = `
     <div class="view-screen">
