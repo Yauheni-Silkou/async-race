@@ -11,7 +11,6 @@ interface AnimationConfig {
 function setButtonStates(id: number, isDriving: boolean): void {
   const startBtn = document.getElementById(`start-engine-${id}`);
   const stopBtn = document.getElementById(`stop-engine-${id}`);
-
   if (
     startBtn instanceof HTMLButtonElement &&
     stopBtn instanceof HTMLButtonElement
@@ -20,9 +19,9 @@ function setButtonStates(id: number, isDriving: boolean): void {
     stopBtn.disabled = !isDriving;
   }
 }
+
 function runAnimationFrame(config: AnimationConfig): void {
-  const currentAnimationFrameId = state.activeAnimations[config.id];
-  if (!currentAnimationFrameId) return;
+  if (!state.activeAnimations[config.id]) return;
 
   const now = performance.now();
   const elapsed = now - config.timestamp;
@@ -38,13 +37,15 @@ function runAnimationFrame(config: AnimationConfig): void {
     state.activeAnimations[config.id] = requestAnimationFrame(() =>
       runAnimationFrame(config),
     );
+  } else {
+    delete state.activeAnimations[config.id];
   }
 }
 
 export async function startCarEngine(
   id: number,
   carElement: HTMLElement,
-): Promise<void> {
+): Promise<number> {
   setButtonStates(id, true);
   try {
     const { velocity, distance } = await api.startEngine(id);
@@ -59,13 +60,17 @@ export async function startCarEngine(
       });
     });
 
-    const driveStatus = await api.driveCar(id);
-    if (!driveStatus.success && state.activeAnimations[id]) {
-      cancelAnimationFrame(state.activeAnimations[id]);
-      delete state.activeAnimations[id];
-    }
-  } catch {
+    api.driveCar(id).then((driveStatus) => {
+      if (!driveStatus.success && state.activeAnimations[id]) {
+        cancelAnimationFrame(state.activeAnimations[id]);
+        delete state.activeAnimations[id];
+      }
+    });
+
+    return duration;
+  } catch (error) {
     setButtonStates(id, false);
+    throw error;
   }
 }
 

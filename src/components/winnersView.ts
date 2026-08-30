@@ -1,5 +1,5 @@
 import { state, CONSTANTS } from "../state";
-import type { Car, Winner } from "../types";
+import type { Winner, Car } from "../types";
 
 interface HydratedWinnerRow extends Winner {
   car?: Car;
@@ -29,19 +29,60 @@ export function getWinnerRowTemplate(
   `;
 }
 
+export function renderWinnersScreen(container: HTMLElement): void {
+  const rowsHtml = state.winnersData
+    .map((winner, index) => getWinnerRowTemplate(winner, index))
+    .join("");
+  const maxPage =
+    Math.ceil(state.winnersTotalCount / CONSTANTS.WINNERS_LIMIT) || 1;
+  const sortIndicator = state.winnersSortOrder === "ASC" ? "🔼" : "🔽";
+
+  container.innerHTML = `
+    <div class="view-screen">
+      <h1>Winners (${state.winnersTotalCount} records total)</h1>
+      <h2>Page #${state.winnersPage} of ${maxPage}</h2>
+      <table class="winners-data-table" border="1" style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+        <thead>
+          <tr>
+            <th style="width: 10%;">№</th>
+            <th style="width: 20%;">Car Image</th>
+            <th style="width: 35%;">Name</th>
+            <th id="sort-wins-hdr" style="width: 15%; cursor: pointer;">Wins ${state.winnersSortBy === "wins" ? sortIndicator : ""}</th>
+            <th id="sort-time-hdr" style="width: 20%; cursor: pointer;">Best Time (s) ${state.winnersSortBy === "time" ? sortIndicator : ""}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || '<tr><td colspan="5" style="text-align: center;">No records yet.</td></tr>'}
+        </tbody>
+      </table>
+      <div class="pagination-controls" style="margin-top: 20px;">
+        <button id="prev-winner-page-btn" ${state.winnersPage === 1 ? "disabled" : ""}>Prev</button>
+        <button id="next-winner-page-btn" ${state.winnersPage >= maxPage ? "disabled" : ""}>Next</button>
+      </div>
+    </div>
+  `;
+}
+
 export function setupWinnersInputListeners(onUpdate: () => void): void {
-  document
-    .getElementById("sort-wins-hdr")
-    ?.addEventListener("click", () => handleWinnersSort("wins", onUpdate));
-  document
-    .getElementById("sort-time-hdr")
-    ?.addEventListener("click", () => handleWinnersSort("time", onUpdate));
-  document
-    .getElementById("prev-winner-page-btn")
-    ?.addEventListener("click", () => handleWinnersPagination(-1, onUpdate));
-  document
-    .getElementById("next-winner-page-btn")
-    ?.addEventListener("click", () => handleWinnersPagination(1, onUpdate));
+  const container = document.getElementById("view-container");
+  if (!container) return;
+
+  container.addEventListener("click", (e) => {
+    if (!(e.target instanceof HTMLElement) || state.currentView !== "winners")
+      return;
+
+    const sortHeader = e.target.closest("#sort-wins-hdr, #sort-time-hdr");
+    if (sortHeader) {
+      const field = sortHeader.id === "sort-wins-hdr" ? "wins" : "time";
+      handleWinnersSort(field, onUpdate);
+      return;
+    }
+
+    if (e.target.id === "prev-winner-page-btn")
+      handleWinnersPagination(-1, onUpdate);
+    if (e.target.id === "next-winner-page-btn")
+      handleWinnersPagination(1, onUpdate);
+  });
 }
 
 function handleWinnersSort(
