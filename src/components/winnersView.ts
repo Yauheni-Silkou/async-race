@@ -1,6 +1,14 @@
 import { state, CONSTANTS } from "../state";
+import type { Car, Winner } from "../types";
 
-export function getWinnerRowTemplate(winner: any, index: number): string {
+interface HydratedWinnerRow extends Winner {
+  car?: Car;
+}
+
+export function getWinnerRowTemplate(
+  winner: HydratedWinnerRow,
+  index: number,
+): string {
   const sequentialNum =
     (state.winnersPage - 1) * CONSTANTS.WINNERS_LIMIT + index + 1;
   const carName = winner.car?.name || "Unknown Car";
